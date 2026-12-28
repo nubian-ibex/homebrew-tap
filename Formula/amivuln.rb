@@ -3,8 +3,8 @@
 class Amivuln < Formula
   desc "Backport-aware CVE check for binaries, services and packages on this host"
   homepage "https://github.com/nubian-ibex/amivuln"
-  url "https://github.com/nubian-ibex/amivuln/releases/download/v1.11.0/source.tar.gz"
-  sha256 "a2f3beec16793ec2c1b623e617a4c054e3f16ea8554a29a849b2e1270a9e8c40"
+  url "https://github.com/nubian-ibex/amivuln/releases/download/v1.11.1/source.tar.gz"
+  sha256 "95736e081df1e14a3b3b01d0d1c5e6e281348c27ca35f7596049e631df478a28"
   license any_of: ["MIT", "Apache-2.0"]
 
   livecheck do
