@@ -1,0 +1,55 @@
+name: update
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  amivuln:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Update the formula to the latest release
+        id: bump
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(gh release view --repo nubian-ibex/amivuln --json tagName --jq .tagName)
+          [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "unexpected tag: $tag" >&2; exit 1; }
+          if grep -qF "/download/$tag/" Formula/amivuln.rb; then exit 0; fi
+          if [ -n "$(git ls-remote --heads origin "chore/amivuln-$tag")" ]; then exit 0; fi
+          dir=$(mktemp -d)
+          gh release download "$tag" --repo nubian-ibex/amivuln --dir "$dir" \
+            --pattern source.tar.gz --pattern source.tar.gz.sha256
+          (cd "$dir" && sha256sum --check source.tar.gz.sha256)
+          sum=$(sha256sum "$dir/source.tar.gz" | cut -d' ' -f1)
+          sed -i -E "s#/download/v[0-9.]+/#/download/$tag/#; s/sha256 \"[0-9a-f]+\"/sha256 \"$sum\"/" Formula/amivuln.rb
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Build and test the formula
+        if: steps.bump.outputs.tag
+        run: |
+          set -euo pipefail
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          brew tap-new --no-git local/check
+          cp Formula/amivuln.rb "$(brew --repository local/check)/Formula/"
+          brew trust local/check
+          brew install --build-from-source local/check/amivuln
+          brew test local/check/amivuln
+      - name: Open the pull request
+        if: steps.bump.outputs.tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.bump.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "chore/amivuln-$TAG"
+          git commit -am "chore: update amivuln to ${TAG#v}"
+          git push origin "chore/amivuln-$TAG"
+          gh pr create --title "chore: update amivuln to ${TAG#v}" \
+            --body "Source URL and sha256 of the $TAG release. The formula was built and tested by this run."

@@ -3,9 +3,9 @@
 class Amivuln < Formula
   desc "Backport-aware CVE check for binaries, services and packages on this host"
   homepage "https://github.com/nubian-ibex/amivuln"
-  url "https://github.com/nubian-ibex/amivuln/releases/download/v0.5.0/source.tar.gz"
-  sha256 "5b549da2ee357936e7a66a10b89fb9df5f1f9f87db5bf7b5540538b9fd5b8c2c"
-  license "MIT OR Apache-2.0"
+  url "https://github.com/nubian-ibex/amivuln/releases/download/v1.10.2/source.tar.gz"
+  sha256 "28fa38414c90f26914ea38a3b2a8536f5f077e916a9be7c373b0e8fee89c1df0"
+  license any_of: ["MIT", "Apache-2.0"]
 
   livecheck do
     url :stable
@@ -13,9 +13,10 @@ class Amivuln < Formula
   end
 
   depends_on "rust" => :build
+  depends_on :linux
 
   def install
-    system "cargo", "install", "--locked", "--root", prefix, "amivuln"
+    system "cargo", "install", *std_cargo_args(path: "crates/amivuln")
   end
 
   test do
